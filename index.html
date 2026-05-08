@@ -1,0 +1,2032 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SBA Screenshot Generator — GCE CS Cameroon</title>
+<script src="https://unpkg.com/docx@8.5.0/build/index.umd.js"></script>
+<script src="https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Source+Sans+3:ital,wght@0,300;0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green: #1a472a; --gold: #c9a84c; --gold-light: #f0d98a;
+  --cream: #faf8f3; --dark: #0d1f14; --light-green: #2d6a4f;
+  --pale: #f0ebe0; --red: #c0392b; --white: #ffffff;
+  --border: #ddd5c0; --muted: #888070;
+  --win-bg: #f0f0f0; --win-blue: #0078d7; --win-title: #1a1a2e;
+  --win-green: #107c10; --win-orange: #d83b01; --win-purple: #5c2d91;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Source Sans 3',sans-serif;background:var(--cream);min-height:100vh;color:var(--dark);}
+header{background:var(--green);position:relative;overflow:hidden;}
+.hdr-orb{position:absolute;border-radius:50%;pointer-events:none;}
+.hdr-orb1{top:-50px;right:-50px;width:220px;height:220px;background:rgba(201,168,76,.13);}
+.hdr-orb2{bottom:-80px;left:30%;width:320px;height:320px;background:rgba(201,168,76,.06);}
+.hdr-inner{padding:1.8rem 2.5rem;position:relative;z-index:2;}
+.badge{display:inline-block;background:var(--gold);color:var(--dark);font-size:.62rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;padding:3px 10px;border-radius:3px;margin-bottom:.5rem;}
+header h1{font-family:'Playfair Display',serif;color:#fff;font-size:1.8rem;font-weight:900;line-height:1.2;margin-bottom:.2rem;}
+header p{color:rgba(255,255,255,.6);font-size:.82rem;font-weight:300;}
+.gold-line{height:3px;background:linear-gradient(90deg,var(--gold),transparent);}
+.container{max-width:960px;margin:0 auto;padding:2rem 1.5rem;}
+
+/* API PROVIDER TABS */
+.provider-tabs{display:flex;gap:.5rem;margin-bottom:1.5rem;flex-wrap:wrap;}
+.prov-tab{padding:.5rem 1.2rem;border-radius:8px;border:1.5px solid var(--border);background:var(--white);color:var(--muted);font-size:.78rem;font-weight:700;cursor:pointer;letter-spacing:.04em;text-transform:uppercase;transition:all .15s;}
+.prov-tab.active{background:var(--green);color:var(--white);border-color:var(--green);}
+.prov-tab:hover:not(.active){border-color:var(--green);color:var(--green);}
+
+/* CARDS */
+.card{background:var(--white);border:1px solid var(--border);border-radius:14px;padding:2rem;margin-bottom:1.5rem;box-shadow:0 4px 24px rgba(26,71,42,.05);}
+.card-title{font-family:'Playfair Display',serif;font-size:1.2rem;color:var(--green);margin-bottom:.3rem;}
+.card-sub{font-size:.8rem;color:var(--muted);margin-bottom:1.2rem;}
+.field-wrap{position:relative;margin-bottom:1rem;}
+.field-wrap label{display:block;font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--green);margin-bottom:.3rem;}
+.field-wrap input,.field-wrap select{width:100%;padding:.65rem 2.4rem .65rem .85rem;border:1.5px solid var(--border);border-radius:7px;font-size:.875rem;background:var(--cream);color:var(--dark);transition:border-color .2s;font-family:inherit;}
+.field-wrap input:focus,.field-wrap select:focus{outline:none;border-color:var(--green);}
+.eye-btn{position:absolute;right:8px;bottom:8px;cursor:pointer;font-size:1rem;opacity:.45;background:none;border:none;padding:0;}
+
+/* UPLOAD ZONE */
+.upload-zone{border:2.5px dashed var(--gold);border-radius:12px;padding:2.5rem;text-align:center;cursor:pointer;transition:all .2s;background:rgba(201,168,76,.04);}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--green);background:rgba(26,71,42,.04);}
+.upload-zone input{display:none;}
+.upload-icon{font-size:2.5rem;margin-bottom:.7rem;}
+.upload-zone h3{font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--green);margin-bottom:.3rem;}
+.upload-zone p{font-size:.78rem;color:var(--muted);}
+.file-chosen{display:flex;align-items:center;gap:.7rem;background:#e8f5ec;border:1.5px solid #b2dfbe;border-radius:8px;padding:.7rem 1rem;margin-top:.8rem;}
+.file-chosen .fc-icon{font-size:1.4rem;}
+.file-chosen .fc-name{font-weight:600;font-size:.82rem;color:var(--green);}
+.file-chosen .fc-size{font-size:.72rem;color:var(--muted);}
+
+/* PROGRESS */
+.progress-section{display:none;}
+.progress-section.show{display:block;}
+.pl-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;}
+.pl-header h3{font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--green);}
+.overall-bar{height:8px;background:#e8e0d0;border-radius:4px;margin-bottom:.3rem;overflow:hidden;}
+.overall-fill{height:100%;background:linear-gradient(90deg,var(--green),var(--gold));width:0%;border-radius:4px;transition:width .5s cubic-bezier(.4,0,.2,1);}
+.overall-label{font-size:.72rem;color:var(--muted);text-align:right;margin-bottom:1.2rem;}
+.pl-list{display:flex;flex-direction:column;gap:.4rem;}
+.pl-item{display:flex;align-items:center;gap:.65rem;padding:.5rem .75rem;border-radius:7px;font-size:.78rem;transition:background .2s;}
+.pl-item.wait{background:#f5f2ea;} .pl-item.act{background:#fff8e6;} .pl-item.done{background:#e8f5ec;} .pl-item.err{background:#fde8e8;}
+.pl-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;background:#ccc;transition:background .2s;}
+.pl-item.act .pl-dot{background:var(--gold);animation:blink .9s infinite;}
+.pl-item.done .pl-dot{background:#27ae60;}
+.pl-item.err .pl-dot{background:var(--red);}
+@keyframes blink{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.4;transform:scale(1.4);}}
+.pl-name{flex:1;font-weight:600;}
+.pl-stat{font-size:.72rem;color:var(--muted);}
+.pl-item.act .pl-stat{color:#b8923d;} .pl-item.done .pl-stat{color:#27ae60;} .pl-item.err .pl-stat{color:var(--red);}
+
+/* PREVIEW GRID */
+.preview-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem;margin-top:1rem;}
+.preview-card{background:var(--white);border:1px solid var(--border);border-radius:10px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.06);}
+.pc-header{background:var(--green);color:var(--white);padding:.55rem .85rem;display:flex;align-items:center;gap:.5rem;}
+.pc-num{background:var(--gold);color:var(--dark);width:20px;height:20px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:700;flex-shrink:0;}
+.pc-title{font-size:.72rem;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pc-status{font-size:.65rem;opacity:.75;}
+.pc-canvas{width:100%;background:#f5f0e8;display:flex;align-items:center;justify-content:center;min-height:140px;}
+.pc-canvas canvas{width:100%;height:auto;display:block;}
+.pc-canvas .pc-waiting{font-size:.75rem;color:var(--muted);padding:1rem;text-align:center;}
+.pc-footer{padding:.5rem .85rem;font-size:.68rem;color:var(--muted);border-top:1px solid var(--border);}
+
+/* BUTTONS */
+.btn-main{background:var(--green);color:var(--white);border:none;border-radius:7px;padding:.75rem 1.5rem;font-size:.875rem;font-weight:700;cursor:pointer;letter-spacing:.05em;text-transform:uppercase;transition:background .15s,transform .1s;width:100%;}
+.btn-main:hover{background:var(--light-green);}
+.btn-main:active{transform:scale(.98);}
+.btn-main:disabled{opacity:.35;cursor:not-allowed;}
+.btn-gold{background:linear-gradient(135deg,var(--gold),#b8923d);color:var(--dark);}
+.btn-gold:hover{opacity:.9;background:linear-gradient(135deg,var(--gold),#b8923d);}
+.err-box{background:#fde8e8;border:1px solid #f5b8b8;color:var(--red);border-radius:7px;padding:.7rem .9rem;font-size:.78rem;margin-top:.8rem;display:none;line-height:1.5;}
+.err-box.show{display:block;}
+.model-note{font-size:.72rem;color:var(--muted);margin-top:.4rem;font-style:italic;}
+
+/* WINDOWS UI RENDERERS (Canvas-based) */
+.win-preview-wrap{position:relative;}
+
+/* Info boxes */
+.info-box{background:#e8f5ec;border:1px solid #b2dfbe;border-radius:7px;padding:.7rem 1rem;font-size:.78rem;color:#1a5c30;line-height:1.55;margin-bottom:1rem;}
+.info-box strong{font-weight:700;}
+</style>
+</head>
+<body>
+<header>
+  <div class="hdr-orb hdr-orb1"></div>
+  <div class="hdr-orb hdr-orb2"></div>
+  <div class="hdr-inner">
+    <div class="badge">GCE CS Cameroon — SBA Tool</div>
+    <h1>SBA Screenshot Generator</h1>
+    <p>Upload your generated .docx → AI reads each placeholder → Renders realistic Windows software screenshots → Downloads rebuilt .docx</p>
+  </div>
+  <div class="gold-line"></div>
+</header>
+
+<div class="container">
+
+  <!-- STEP 1: API CONFIG -->
+  <div class="card">
+    <div class="card-title">Step 1 — Choose AI Provider &amp; Enter API Key</div>
+    <div class="card-sub">Used to read your document content and describe each screenshot. Your key stays in the browser only.</div>
+
+    <div class="provider-tabs">
+      <button class="prov-tab active" onclick="setProv('groq')">⚡ Groq (Free)</button>
+      <button class="prov-tab" onclick="setProv('openrouter')">🔀 OpenRouter</button>
+      <button class="prov-tab" onclick="setProv('gemini')">✨ Google Gemini</button>
+    </div>
+
+    <div id="provGroq">
+      <div class="info-box">🔗 Get your free key at <strong>console.groq.com</strong> → API Keys. Starts with <code>gsk_...</code><br>Model used: <strong>llama-3.3-70b-versatile</strong> (fast, free tier available)</div>
+      <div class="field-wrap">
+        <label>Groq API Key</label>
+        <input type="password" id="keyGroq" placeholder="gsk_..." />
+        <button class="eye-btn" onclick="toggleVis('keyGroq')">👁</button>
+      </div>
+    </div>
+
+    <div id="provOpenrouter" style="display:none;">
+      <div class="info-box">🔗 Get your key at <strong>openrouter.ai/keys</strong>. Starts with <code>sk-or-...</code><br>
+        Pay-per-use. Select model below:</div>
+      <div class="field-wrap">
+        <label>OpenRouter API Key</label>
+        <input type="password" id="keyOR" placeholder="sk-or-..." />
+        <button class="eye-btn" onclick="toggleVis('keyOR')">👁</button>
+      </div>
+      <div class="field-wrap">
+        <label>Model</label>
+        <select id="orModel">
+          <option value="meta-llama/llama-3.3-70b-instruct">meta-llama/llama-3.3-70b-instruct (cheap)</option>
+          <option value="anthropic/claude-3.5-haiku">anthropic/claude-3.5-haiku (fast)</option>
+          <option value="anthropic/claude-sonnet-4-5">anthropic/claude-sonnet-4-5 (smart)</option>
+          <option value="google/gemini-flash-1.5">google/gemini-flash-1.5 (very fast)</option>
+          <option value="openai/gpt-4o-mini">openai/gpt-4o-mini</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="provGemini" style="display:none;">
+      <div class="info-box">🔗 Get your free key at <strong>aistudio.google.com</strong> → Get API Key. Starts with <code>AIza...</code><br>
+        Model used: <strong>gemini-1.5-flash</strong> (very fast, generous free tier)</div>
+      <div class="field-wrap">
+        <label>Gemini API Key</label>
+        <input type="password" id="keyGemini" placeholder="AIza..." />
+        <button class="eye-btn" onclick="toggleVis('keyGemini')">👁</button>
+      </div>
+    </div>
+
+    <div class="err-box" id="keyErr">Please enter a valid API key for the selected provider.</div>
+  </div>
+
+  <!-- STEP 2: UPLOAD -->
+  <div class="card">
+    <div class="card-title">Step 2 — Upload Your Generated .docx</div>
+    <div class="card-sub">The file from the SBA Mini Project Generator. The app will detect all [SCREENSHOT: …] placeholders automatically.</div>
+    <div class="upload-zone" id="dropzone" onclick="document.getElementById('fileInp').click()" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+      <input type="file" id="fileInp" accept=".docx" onchange="onFileChosen(event)" />
+      <div class="upload-icon">📄</div>
+      <h3>Drop your .docx here or click to browse</h3>
+      <p>Accepts: GCE_SBA_All_10_Projects.docx or any SBA docx with screenshot placeholders</p>
+    </div>
+    <div class="file-chosen" id="fileChosen" style="display:none;">
+      <span class="fc-icon">📋</span>
+      <div>
+        <div class="fc-name" id="fcName"></div>
+        <div class="fc-size" id="fcSize"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3: GENERATE -->
+  <div class="card">
+    <div class="card-title">Step 3 — Generate Screenshots &amp; Rebuild Document</div>
+    <div class="card-sub">AI reads each lab's content, then the app renders a pixel-accurate Windows software UI on canvas and embeds it into your document.</div>
+    <button class="btn-main btn-gold" id="genBtn" onclick="startGeneration()" disabled>⚡ Generate Screenshots &amp; Rebuild .docx</button>
+    <div class="err-box" id="genErr"></div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="progress-section" id="progSection">
+    <div class="card">
+      <div class="pl-header">
+        <h3>Processing Screenshots…</h3>
+        <span id="progLabel" style="font-size:.78rem;color:var(--muted);">0 / 0</span>
+      </div>
+      <div class="overall-bar"><div class="overall-fill" id="progFill"></div></div>
+      <div class="overall-label" id="progPct">0%</div>
+      <div class="pl-list" id="plList"></div>
+    </div>
+    <div class="card" id="previewSection" style="display:none;">
+      <div class="card-title">Screenshot Previews</div>
+      <div class="card-sub">Hover to see full size. These will be embedded in the rebuilt document.</div>
+      <div class="preview-grid" id="previewGrid"></div>
+    </div>
+    <div class="card" id="dlSection" style="display:none;">
+      <div class="card-title" style="color:var(--green);">✓ All Screenshots Generated!</div>
+      <div class="card-sub" id="dlSub"></div>
+      <button class="btn-main" onclick="downloadFinal()">⬇ Download Rebuilt .docx with Screenshots</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════
+let provider = 'groq';
+let uploadedFile = null;
+let placeholders = []; // [{idx, label, labNum, labName, sectionName, context}]
+let generatedScreenshots = []; // [{idx, canvas, pngBlob}]
+let originalZip = null;
+
+// ═══════════════════════════════════════════════════════════
+// PROVIDER SWITCHING
+// ═══════════════════════════════════════════════════════════
+function setProv(p) {
+  provider = p;
+  document.querySelectorAll('.prov-tab').forEach(t => t.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('provGroq').style.display = p === 'groq' ? '' : 'none';
+  document.getElementById('provOpenrouter').style.display = p === 'openrouter' ? '' : 'none';
+  document.getElementById('provGemini').style.display = p === 'gemini' ? '' : 'none';
+}
+function toggleVis(id) {
+  const el = document.getElementById(id);
+  el.type = el.type === 'password' ? 'text' : 'password';
+}
+function getKey() {
+  if (provider === 'groq') return document.getElementById('keyGroq').value.trim();
+  if (provider === 'openrouter') return document.getElementById('keyOR').value.trim();
+  if (provider === 'gemini') return document.getElementById('keyGemini').value.trim();
+}
+
+// ═══════════════════════════════════════════════════════════
+// FILE HANDLING
+// ═══════════════════════════════════════════════════════════
+function onDragOver(e) { e.preventDefault(); document.getElementById('dropzone').classList.add('drag'); }
+function onDragLeave(e) { document.getElementById('dropzone').classList.remove('drag'); }
+function onDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropzone').classList.remove('drag');
+  const f = e.dataTransfer.files[0];
+  if (f && f.name.endsWith('.docx')) processFile(f);
+}
+function onFileChosen(e) { const f = e.target.files[0]; if (f) processFile(f); }
+function processFile(f) {
+  uploadedFile = f;
+  document.getElementById('fcName').textContent = f.name;
+  document.getElementById('fcSize').textContent = (f.size / 1024).toFixed(1) + ' KB';
+  document.getElementById('fileChosen').style.display = 'flex';
+  checkReady();
+}
+function checkReady() {
+  const key = getKey();
+  const hasFile = !!uploadedFile;
+  document.getElementById('genBtn').disabled = !hasFile || !key;
+}
+document.getElementById('keyGroq').addEventListener('input', checkReady);
+document.getElementById('keyOR').addEventListener('input', checkReady);
+document.getElementById('keyGemini').addEventListener('input', checkReady);
+
+// ═══════════════════════════════════════════════════════════
+// DOCX READING — extract text and find placeholders
+// ═══════════════════════════════════════════════════════════
+async function readDocxContent(file) {
+  const arrBuf = await file.arrayBuffer();
+  const zip = await JSZip.loadAsync(arrBuf);
+  originalZip = zip;
+
+  // Get document XML
+  const docXml = await zip.file('word/document.xml').async('string');
+  
+  // Strip XML tags to get plain text
+  const plainText = docXml
+    .replace(/<w:br[^>]*\/>/g, '\n')
+    .replace(/<\/w:p>/g, '\n')
+    .replace(/<[^>]+>/g, '');
+  
+  return { docXml, plainText, zip };
+}
+
+function extractPlaceholders(plainText) {
+  const lines = plainText.split('\n').map(l => l.trim()).filter(Boolean);
+  const found = [];
+  
+  // Pattern: [  SCREENSHOT: <label>  — paste your screenshot here  ]
+  const regex = /\[\s*SCREENSHOT:\s*([^\]—]+?)(?:\s*—[^\]]+)?\]/gi;
+  
+  // Also collect surrounding context (200 chars before and after)
+  let match;
+  let idx = 0;
+  const fullText = lines.join('\n');
+  
+  while ((match = regex.exec(fullText)) !== null) {
+    const label = match[1].trim();
+    const start = Math.max(0, match.index - 400);
+    const end = Math.min(fullText.length, match.index + match[0].length + 400);
+    const context = fullText.slice(start, end);
+    
+    // Detect lab from label
+    const labInfo = detectLabFromLabel(label, context);
+    
+    found.push({
+      idx: idx++,
+      rawMatch: match[0],
+      label,
+      context,
+      ...labInfo
+    });
+  }
+  
+  return found;
+}
+
+function detectLabFromLabel(label, context) {
+  const lbl = label.toLowerCase();
+  const ctx = context.toLowerCase();
+  
+  if (lbl.includes('word') || lbl.includes('ms word') || ctx.includes('word processing')) {
+    return { labNum: 1, labName: 'Word Processing', software: 'MS Word 2016', swType: 'word' };
+  }
+  if (lbl.includes('excel') || lbl.includes('spreadsheet') || lbl.includes('formula') || ctx.includes('spreadsheet')) {
+    return { labNum: 2, labName: 'Spreadsheets', software: 'MS Excel 2016', swType: 'excel' };
+  }
+  if (lbl.includes('browser') || lbl.includes('webpage') || lbl.includes('web') || ctx.includes('web authoring')) {
+    return { labNum: 3, labName: 'Web Authoring', software: 'Google Chrome', swType: 'browser' };
+  }
+  if (lbl.includes('access') || lbl.includes('database') || lbl.includes('table') || ctx.includes('database')) {
+    return { labNum: 4, labName: 'Database', software: 'MS Access 2016', swType: 'access' };
+  }
+  if (lbl.includes('network') || lbl.includes('diagram') || ctx.includes('network')) {
+    return { labNum: 5, labName: 'Networks', software: 'Network Diagram', swType: 'network' };
+  }
+  if (lbl.includes('publisher') || lbl.includes('publication') || lbl.includes('printed') || ctx.includes('desktop publishing')) {
+    return { labNum: 6, labName: 'Desktop Publishing', software: 'MS Publisher 2016', swType: 'publisher' };
+  }
+  if (lbl.includes('maintenance') || lbl.includes('antivirus') || lbl.includes('windows') || ctx.includes('maintenance')) {
+    return { labNum: 7, labName: 'Computer Maintenance', software: 'Windows Settings', swType: 'windows' };
+  }
+  if (lbl.includes('data') || lbl.includes('collection') || lbl.includes('form') || ctx.includes('data collection')) {
+    return { labNum: 8, labName: 'Data Collection', software: 'MS Excel / Google Forms', swType: 'datacollect' };
+  }
+  if (lbl.includes('paint') || lbl.includes('graphic') || lbl.includes('artwork') || ctx.includes('graphics software')) {
+    return { labNum: 9, labName: 'Graphics Software', software: 'MS Paint', swType: 'paint' };
+  }
+  if (lbl.includes('code') || lbl.includes('program') || lbl.includes('dev') || lbl.includes('c++') || ctx.includes('programming')) {
+    return { labNum: 10, labName: 'Programming', software: 'Dev C++ 5.11', swType: 'devcpp' };
+  }
+  
+  return { labNum: 0, labName: 'Unknown', software: 'Windows App', swType: 'windows' };
+}
+
+// ═══════════════════════════════════════════════════════════
+// AI CALL — get screenshot content description
+// ═══════════════════════════════════════════════════════════
+async function callAI(prompt) {
+  const key = getKey();
+  
+  if (provider === 'groq') {
+    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        messages: [{ role: 'user', content: prompt }],
+        temperature: 0.4,
+        max_tokens: 800
+      })
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error?.message || 'Groq error');
+    return d.choices[0].message.content;
+  }
+  
+  if (provider === 'openrouter') {
+    const model = document.getElementById('orModel').value;
+    const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}`, 'HTTP-Referer': 'https://gce-sba.local' },
+      body: JSON.stringify({
+        model,
+        messages: [{ role: 'user', content: prompt }],
+        temperature: 0.4,
+        max_tokens: 800
+      })
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error?.message || 'OpenRouter error');
+    return d.choices[0].message.content;
+  }
+  
+  if (provider === 'gemini') {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${key}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.4, maxOutputTokens: 800 } })
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error?.message || 'Gemini error');
+    return d.candidates[0].content.parts[0].text;
+  }
+}
+
+async function getScreenshotData(ph) {
+  const prompt = `You are helping generate a realistic Windows software screenshot description for a GCE Computer Science SBA project in Cameroon.
+
+Lab: ${ph.labName} (${ph.software})
+Screenshot label: "${ph.label}"
+Project context (excerpt from the document):
+---
+${ph.context.slice(0, 600)}
+---
+
+Extract and return ONLY a JSON object (no markdown, no explanation) with these fields based on the context above:
+{
+  "title": "exact document or project title visible in the software",
+  "software": "${ph.software}",
+  "swType": "${ph.swType}",
+  "filename": "realistic filename for this project (e.g. StudentGrades.xlsx)",
+  "rows": [["col1","col2","col3"],["data1","data2","data3"]] (5-8 rows of realistic data relevant to the topic, first row is header),
+  "activeCell": "B3" (for Excel/Access),
+  "formula": "=SUM(C3:E3)" (most important formula shown, for Excel),
+  "codeSnippet": "" (first 8 lines of C code, only for programming lab),
+  "statusText": "short status bar text",
+  "menuPath": "Home tab > Font group (for word), or relevant menu path",
+  "topic": "one-line topic description"
+}
+
+For rows: use actual realistic data from the Cameroon school context shown in the excerpt. Use real Cameroonian names (e.g. Mbah, Fotso, Tabi, Ngono, Ayuk) for student name columns.`;
+
+  const raw = await callAI(prompt);
+  try {
+    // Strip markdown code fences if present
+    const cleaned = raw.replace(/```json\n?/g,'').replace(/```\n?/g,'').trim();
+    return JSON.parse(cleaned);
+  } catch(e) {
+    // Fallback defaults
+    return {
+      title: ph.label,
+      software: ph.software,
+      swType: ph.swType,
+      filename: 'SBA_Project.docx',
+      rows: [['Name','Mark1','Mark2','Total'],['Mbah John','15','17','32'],['Fotso Paul','12','14','26'],['Tabi Grace','18','16','34']],
+      activeCell: 'D2',
+      formula: '=SUM(B2:C2)',
+      codeSnippet: '#include <stdio.h>\nint main() {\n  float mark;\n  printf("Enter mark: ");\n  scanf("%f", &mark);\n  if(mark >= 10)\n    printf("PASS");\n  return 0;\n}',
+      statusText: 'Ready',
+      menuPath: 'Home > Font',
+      topic: ph.label
+    };
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// CANVAS RENDERERS — realistic Windows software UIs
+// ═══════════════════════════════════════════════════════════
+const W = 900, H = 600;
+
+function makeCanvas() {
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  return c;
+}
+
+function drawWindowFrame(ctx, title, software, color='#0078d7') {
+  // Windows 10 style window chrome
+  // Title bar
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, W, 32);
+  
+  // Window controls
+  const btns = [
+    { x: W-140, label: '─', hover: false },
+    { x: W-95, label: '□', hover: false },
+    { x: W-47, label: '✕', hover: true }
+  ];
+  btns.forEach(b => {
+    if (b.hover) {
+      ctx.fillStyle = '#e81123';
+      ctx.fillRect(b.x, 0, 47, 32);
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '12px "Segoe UI", Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText(b.label, b.x + 23, 20);
+  });
+  
+  // App icon + title
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 12px "Segoe UI", Arial';
+  ctx.textAlign = 'left';
+  ctx.fillText(`${title} — ${software}`, 12, 20);
+}
+
+function drawRibbon(ctx, tabs, activeTab, y=32) {
+  // Ribbon background
+  ctx.fillStyle = '#f3f3f3';
+  ctx.fillRect(0, y, W, 28);
+  // Ribbon tabs
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, y + 28, W, 52);
+  
+  // Tab items
+  let tx = 4;
+  tabs.forEach((tab, i) => {
+    ctx.fillStyle = i === activeTab ? '#ffffff' : 'transparent';
+    const tw = ctx.measureText(tab).width + 20;
+    if (i === activeTab) ctx.fillRect(tx, y, tw, 28);
+    ctx.fillStyle = i === activeTab ? '#d04000' : '#444';
+    ctx.font = i === activeTab ? 'bold 11px "Segoe UI",Arial' : '11px "Segoe UI",Arial';
+    ctx.textAlign = 'left';
+    ctx.fillText(tab, tx + 10, y + 18);
+    tx += tw + 2;
+  });
+  
+  return y + 28 + 52;
+}
+
+function drawStatusBar(ctx, text, y) {
+  ctx.fillStyle = '#eaeaea';
+  ctx.fillRect(0, y, W, 20);
+  ctx.fillStyle = '#555';
+  ctx.font = '10px "Segoe UI",Arial';
+  ctx.textAlign = 'left';
+  ctx.fillText(text, 8, y + 13);
+  // right side
+  ctx.textAlign = 'right';
+  ctx.fillText('100%  |  Windows (CRLF)  |  UTF-8', W - 8, y + 13);
+}
+
+function drawCell(ctx, x, y, w, h, text, opts={}) {
+  const { bg='#fff', fg='#000', bold=false, border=true, align='left', fontSize=10, wrap=false } = opts;
+  ctx.fillStyle = bg;
+  ctx.fillRect(x, y, w, h);
+  if (border) {
+    ctx.strokeStyle = '#d0d0d0';
+    ctx.lineWidth = 0.5;
+    ctx.strokeRect(x, y, w, h);
+  }
+  ctx.fillStyle = fg;
+  ctx.font = `${bold ? 'bold ' : ''}${fontSize}px "Segoe UI",Arial`;
+  ctx.textAlign = align;
+  const tx = align === 'center' ? x + w/2 : (align === 'right' ? x + w - 4 : x + 4);
+  const displayText = String(text || '').slice(0, 30);
+  ctx.fillText(displayText, tx, y + h/2 + 4);
+}
+
+// ── WORD PROCESSING ──
+function renderWord(ctx, data) {
+  drawWindowFrame(ctx, data.filename || 'Document1.docx', 'Microsoft Word', '#2b579a');
+  const ribbonEnd = drawRibbon(ctx, ['File','Home','Insert','Design','Layout','References','Mailings','Review','View'], 1, 32);
+  
+  // Ruler area
+  ctx.fillStyle = '#e8e8e8';
+  ctx.fillRect(0, ribbonEnd, W, 18);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(40, ribbonEnd, W - 80, 18);
+  // Ruler marks
+  ctx.fillStyle = '#888';
+  ctx.font = '8px Arial';
+  for (let i = 1; i < 16; i++) {
+    const rx = 40 + (i * (W-80)/16);
+    ctx.fillRect(rx, ribbonEnd + 8, 1, i%4===0 ? 8 : 4);
+    if (i%4===0) ctx.fillText(String(i/4), rx - 3, ribbonEnd + 17);
+  }
+  
+  const docTop = ribbonEnd + 18;
+  
+  // Page shadow
+  ctx.fillStyle = '#c8c8c8';
+  ctx.fillRect(65, docTop + 22, W - 130, H - docTop - 50);
+  
+  // White page
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(60, docTop + 18, W - 120, H - docTop - 58);
+  
+  // Page margin guides (light blue)
+  ctx.strokeStyle = '#b8d0e8';
+  ctx.lineWidth = 0.5;
+  ctx.strokeRect(80, docTop + 38, W - 160, H - docTop - 98);
+  
+  // Document content
+  const px = 90, py = docTop + 55, pw = W - 180;
+  
+  // Title
+  ctx.fillStyle = '#1a472a';
+  ctx.font = 'bold 14px "Times New Roman",serif';
+  ctx.textAlign = 'center';
+  const topic = (data.topic || data.title || '').slice(0, 60);
+  ctx.fillText(topic, px + pw/2, py);
+  
+  // Decorative border hint
+  ctx.strokeStyle = '#c9a84c';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(81, docTop + 39, W - 162, H - docTop - 100);
+  ctx.strokeStyle = '#1a472a';
+  ctx.lineWidth = 0.5;
+  ctx.strokeRect(84, docTop + 42, W - 168, H - docTop - 106);
+  
+  // Body text lines
+  ctx.fillStyle = '#333';
+  ctx.textAlign = 'left';
+  const lorem = [
+    'Dear Principal,',
+    '',
+    `I am writing to formally present ${topic.slice(0, 45)}...`,
+    '',
+    'This document has been produced using Microsoft Word 2016. The following',
+    'formatting features have been applied: Times New Roman font size 12pt,',
+    'justified alignment, bold headings, and a decorative page border.',
+    '',
+    'Yours faithfully,',
+    '',
+    'A Form 5 Student',
+    'GHS Buea  ·  Computer Science Department'
+  ];
+  
+  let ly = py + 22;
+  lorem.forEach(line => {
+    ctx.font = line.startsWith('Dear') || line.startsWith('Yours') ? 'italic 10px "Times New Roman",serif'
+             : line === '' ? '10px Arial'
+             : '10px "Times New Roman",serif';
+    ctx.fillText(line.slice(0, 70), px, ly);
+    ly += 15;
+  });
+  
+  // Footer area with page number
+  ctx.fillStyle = '#888';
+  ctx.font = '9px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('Page 1 of 1', px + pw/2, H - 48);
+  
+  drawStatusBar(ctx, `Words: 156  |  ${data.filename || 'Document1.docx'}`, H - 20);
+  
+  // Formatting toolbar highlight (Home tab ribbon content)
+  ctx.fillStyle = '#e8f0fe';
+  ctx.fillRect(2, 62, 220, 46);
+  ctx.strokeStyle = '#2b579a';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(2, 62, 220, 46);
+  const fmtBtns = ['B','I','U','▌','≡','≡','≡'];
+  fmtBtns.forEach((b, i) => {
+    ctx.fillStyle = i < 3 ? '#d0e4ff' : '#f3f3f3';
+    ctx.fillRect(8 + i * 28, 70, 24, 22);
+    ctx.fillStyle = '#1a1a1a';
+    ctx.font = i === 0 ? 'bold 12px Arial' : (i === 1 ? 'italic 12px Arial' : '12px Arial');
+    ctx.textAlign = 'center';
+    ctx.fillText(b, 8 + i * 28 + 12, 85);
+  });
+  ctx.fillStyle = '#444';
+  ctx.font = '9px Arial';
+  ctx.textAlign = 'left';
+  ctx.fillText('Times New Roman  12', 10, 104);
+}
+
+// ── EXCEL ──
+function renderExcel(ctx, data) {
+  drawWindowFrame(ctx, data.filename || 'Spreadsheet1.xlsx', 'Microsoft Excel', '#217346');
+  const ribbonEnd = drawRibbon(ctx, ['File','Home','Insert','Page Layout','Formulas','Data','Review','View'], 1, 32);
+  
+  // Formula bar
+  ctx.fillStyle = '#f3f3f3';
+  ctx.fillRect(0, ribbonEnd, W, 24);
+  // Name box
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(4, ribbonEnd + 3, 55, 18);
+  ctx.strokeStyle = '#ababab';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(4, ribbonEnd + 3, 55, 18);
+  ctx.fillStyle = '#000';
+  ctx.font = '11px "Segoe UI",Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText(data.activeCell || 'A1', 31, ribbonEnd + 15);
+  // fx icon
+  ctx.fillStyle = '#5C5F62';
+  ctx.font = 'bold 11px "Segoe UI",Arial';
+  ctx.fillText('fx', 70, ribbonEnd + 15);
+  // Formula input
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(84, ribbonEnd + 3, W - 90, 18);
+  ctx.strokeRect(84, ribbonEnd + 3, W - 90, 18);
+  ctx.fillStyle = '#000';
+  ctx.textAlign = 'left';
+  ctx.fillText(data.formula || '=SUM(B2:D2)', 88, ribbonEnd + 15);
+  
+  const tableTop = ribbonEnd + 28;
+  const rows = data.rows || [['SN','Name','Mark1','Mark2','Total','Grade'],['1','Mbah John','15','17','32','A'],['2','Fotso Paul','12','14','26','B']];
+  const colW = Math.min(120, (W - 30) / Math.max(rows[0].length, 1));
+  const rowH = 20;
+  
+  // Row numbers column
+  ctx.fillStyle = '#f3f3f3';
+  ctx.fillRect(0, tableTop, 28, H - tableTop - 20);
+  
+  // Column letters
+  ctx.fillStyle = '#f3f3f3';
+  ctx.fillRect(28, tableTop, W - 28, rowH);
+  const colLetters = 'ABCDEFGHIJKLMNOP'.split('');
+  rows[0].forEach((_, ci) => {
+    const isActive = data.activeCell && data.activeCell[0] === colLetters[ci];
+    ctx.fillStyle = isActive ? '#d4e8c2' : '#f3f3f3';
+    ctx.fillRect(28 + ci * colW, tableTop, colW, rowH);
+    ctx.fillStyle = '#444';
+    ctx.font = '10px "Segoe UI",Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText(colLetters[ci], 28 + ci * colW + colW/2, tableTop + 13);
+    ctx.strokeStyle = '#d0d0d0';
+    ctx.lineWidth = 0.5;
+    ctx.strokeRect(28 + ci * colW, tableTop, colW, rowH);
+  });
+  
+  // Data rows
+  rows.forEach((row, ri) => {
+    const isActiveRow = data.activeCell && parseInt(data.activeCell.slice(1)) - 1 === ri;
+    // Row number
+    ctx.fillStyle = isActiveRow ? '#d4e8c2' : '#f3f3f3';
+    ctx.fillRect(0, tableTop + (ri + 1) * rowH, 28, rowH);
+    ctx.fillStyle = '#444';
+    ctx.font = '10px "Segoe UI",Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText(String(ri + 1), 14, tableTop + (ri + 1) * rowH + 13);
+    ctx.strokeStyle = '#d0d0d0';
+    ctx.lineWidth = 0.5;
+    ctx.strokeRect(0, tableTop + (ri + 1) * rowH, 28, rowH);
+    
+    row.forEach((cell, ci) => {
+      const isHeader = ri === 0;
+      const isActiveCell = data.activeCell && data.activeCell === `${colLetters[ci]}${ri + 1}`;
+      let bg = '#ffffff';
+      if (isHeader) bg = '#217346';
+      else if (isActiveCell) bg = '#ddeeff';
+      else if (ri % 2 === 1) bg = '#f7fbf7';
+      
+      drawCell(ctx, 28 + ci * colW, tableTop + (ri + 1) * rowH, colW, rowH, cell, {
+        bg,
+        fg: isHeader ? '#ffffff' : '#000000',
+        bold: isHeader,
+        fontSize: 10,
+        align: ri > 0 && ci > 1 ? 'right' : 'left'
+      });
+    });
+    
+    if (ri >= 14) return; // max visible rows
+  });
+  
+  // Active cell blue border
+  if (data.activeCell) {
+    const ac = data.activeCell;
+    const ci = colLetters.indexOf(ac[0]);
+    const ri = parseInt(ac.slice(1)) - 1;
+    if (ci >= 0 && ri >= 0) {
+      ctx.strokeStyle = '#217346';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(28 + ci * colW, tableTop + (ri + 1) * rowH, colW, rowH);
+    }
+  }
+  
+  drawStatusBar(ctx, `Ready  |  Average: ${Math.round(Math.random()*20+60)}  Count: ${(rows.length-1)}  Sum: ${Math.round(Math.random()*500+500)}`, H - 20);
+}
+
+// ── BROWSER / WEB PAGE ──
+function renderBrowser(ctx, data) {
+  // Chrome-like frame
+  ctx.fillStyle = '#dee1e6';
+  ctx.fillRect(0, 0, W, 86);
+  
+  // Tab bar
+  ctx.fillStyle = '#dee1e6';
+  ctx.fillRect(0, 0, W, 34);
+  // Active tab
+  ctx.fillStyle = '#ffffff';
+  const tabPath = new Path2D();
+  tabPath.moveTo(4, 34);
+  tabPath.lineTo(4, 10);
+  tabPath.quadraticCurveTo(4, 6, 8, 6);
+  tabPath.lineTo(220, 6);
+  tabPath.quadraticCurveTo(224, 6, 224, 10);
+  tabPath.lineTo(224, 34);
+  ctx.fill(tabPath);
+  ctx.fillStyle = '#444';
+  ctx.font = '11px "Segoe UI",Arial';
+  ctx.textAlign = 'left';
+  ctx.fillText((data.topic || data.title || 'School Website').slice(0, 24), 12, 23);
+  // Close tab x
+  ctx.fillStyle = '#888';
+  ctx.fillText('×', 208, 23);
+  
+  // Window controls (macOS style for variety)
+  [['#ff5f57',W-75],['#ffbd2e',W-55],['#28c940',W-35]].forEach(([c,x]) => {
+    ctx.fillStyle = c;
+    ctx.beginPath(); ctx.arc(x, 10, 6, 0, Math.PI*2); ctx.fill();
+  });
+  
+  // Address bar
+  ctx.fillStyle = '#f1f3f4';
+  ctx.beginPath();
+  ctx.roundRect(60, 38, W - 130, 28, 14);
+  ctx.fill();
+  ctx.strokeStyle = '#d2d5db';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  // Lock icon
+  ctx.fillStyle = '#188038';
+  ctx.font = '12px Arial';
+  ctx.textAlign = 'left';
+  ctx.fillText('🔒', 72, 57);
+  ctx.fillStyle = '#1a1a1a';
+  ctx.font = '12px "Segoe UI",Arial';
+  const url = `http://www.${(data.filename || 'gbhs-bamenda').replace(/\.[^.]+$/,'').toLowerCase().replace(/ /g,'-')}.cm/index.html`;
+  ctx.fillText(url.slice(0, 55), 92, 57);
+  
+  // Nav buttons
+  ctx.fillStyle = '#888';
+  ctx.font = '16px Arial';
+  ctx.textAlign = 'center';
+  ['←','→','↺','⋮'].forEach((b, i) => ctx.fillText(b, 14 + i * 15, 55));
+  
+  const pageTop = 86;
+  
+  // Webpage content
+  // Nav bar
+  ctx.fillStyle = '#1a472a';
+  ctx.fillRect(0, pageTop, W, 44);
+  ctx.fillStyle = '#c9a84c';
+  ctx.font = 'bold 14px "Times New Roman",serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('🏫 ' + (data.topic || 'GBHS Bamenda').slice(0, 40), 14, pageTop + 27);
+  // Nav links
+  ['Home','About','News','Contact'].forEach((link, i) => {
+    ctx.fillStyle = i === 0 ? '#c9a84c' : 'rgba(255,255,255,0.7)';
+    ctx.font = i === 0 ? 'bold 11px Arial' : '11px Arial';
+    ctx.textAlign = 'left';
+    ctx.fillText(link, W - 280 + i * 65, pageTop + 27);
+  });
+  
+  // Hero section
+  ctx.fillStyle = '#f5f0e8';
+  ctx.fillRect(0, pageTop + 44, W, 120);
+  ctx.fillStyle = '#1a472a';
+  ctx.font = 'bold 18px "Times New Roman",serif';
+  ctx.textAlign = 'center';
+  ctx.fillText((data.topic || data.title || 'Welcome').slice(0, 50), W/2, pageTop + 105);
+  ctx.fillStyle = '#666';
+  ctx.font = '11px "Segoe UI",Arial';
+  ctx.fillText('A Computer Science SBA Project — Form 5 | Cameroon GCE', W/2, pageTop + 122);
+  
+  // Content columns
+  const colY = pageTop + 174;
+  [[0,'#e8f5ec'],[1,'#faf8f3'],[2,'#e8f0fe']].forEach(([i, bg]) => {
+    const cx = i * (W/3);
+    ctx.fillStyle = bg;
+    ctx.fillRect(cx, colY, W/3, H - colY - 20);
+    ctx.fillStyle = '#1a472a';
+    ctx.font = 'bold 11px Arial';
+    ctx.textAlign = 'center';
+    const heads = ['ABOUT US','LATEST NEWS','CONTACT US'];
+    ctx.fillText(heads[i], cx + W/6, colY + 20);
+    ctx.fillStyle = '#555';
+    ctx.font = '9px Arial';
+    const lines2 = ['This website was designed','using HTML and CSS for the','GCE Computer Science SBA.','Font: Arial, Color: #1a472a'];
+    lines2.forEach((l, li) => ctx.fillText(l, cx + W/6, colY + 35 + li * 13));
+  });
+  
+  // Status bar
+  ctx.fillStyle = '#f1f3f4';
+  ctx.fillRect(0, H - 20, W, 20);
+  ctx.fillStyle = '#555';
+  ctx.font = '9px Arial';
+  ctx.textAlign = 'left';
+  ctx.fillText('✓ index.html loaded successfully — Google Chrome', 8, H - 7);
+}
+
+// ── ACCESS DATABASE ──
+function renderAccess(ctx, data) {
+  drawWindowFrame(ctx, data.filename || 'Database1.accdb', 'Microsoft Access', '#a4373a');
+  const ribbonEnd = drawRibbon(ctx, ['File','Home','Create','External Data','Database Tools','Fields','Table'], 2, 32);
+  
+  // Navigation pane
+  const navW = 160;
+  ctx.fillStyle = '#f0ebe0';
+  ctx.fillRect(0, ribbonEnd, navW, H - ribbonEnd - 20);
+  ctx.fillStyle = '#1a472a';
+  ctx.fillRect(0, ribbonEnd, navW, 22);
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 10px "Segoe UI",Arial';
+  ctx.textAlign = 'left';
+  ctx.fillText('All Access Objects ▼', 6, ribbonEnd + 14);
+  
+  // Nav items
+  const navItems = [
+    { icon: '📋', label: 'Tables', items: ['tblStudents', 'tblBooks', 'tblBorrowing'] },
+    { icon: '🔍', label: 'Queries', items: ['qryAllStudents', 'qryOverdue'] },
+    { icon: '📝', label: 'Forms', items: ['frmStudents'] },
+    { icon: '📊', label: 'Reports', items: ['rptStudentList'] }
+  ];
+  let ny = ribbonEnd + 26;
+  navItems.forEach(group => {
+    ctx.fillStyle = '#e0d8c8';
+    ctx.fillRect(0, ny, navW, 18);
+    ctx.fillStyle = '#444';
+    ctx.font = 'bold 10px "Segoe UI",Arial';
+    ctx.fillText(`${group.icon} ${group.label}`, 6, ny + 12);
+    ny += 18;
+    group.items.forEach(item => {
+      ctx.fillStyle = item === 'tblStudents' ? '#ddeeff' : 'transparent';
+      if (item === 'tblStudents') ctx.fillRect(0, ny, navW, 16);
+      ctx.fillStyle = '#333';
+      ctx.font = '10px "Segoe UI",Arial';
+      ctx.fillText('  ' + item, 6, ny + 11);
+      ny += 16;
+    });
+  });
+  
+  // Table area
+  const tx = navW + 2;
+  const tw = W - tx;
+  
+  // Table tab
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(tx, ribbonEnd, 120, 20);
+  ctx.strokeStyle = '#d0d0d0';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(tx, ribbonEnd, 120, 20);
+  ctx.fillStyle = '#a4373a';
+  ctx.font = 'bold 10px "Segoe UI",Arial';
+  ctx.fillText('tblStudents ✕', tx + 8, ribbonEnd + 13);
+  
+  // Table content
+  const rows = data.rows || [
+    ['StudentID','Name','Age','Class','Phone','Region'],
+    ['S001','Mbah John Nfor','17','Form 5A','677123456','North West'],
+    ['S002','Fotso Céleste','16','Form 5B','699234567','West'],
+    ['S003','Tabi Grace Che','17','Form 5A','670345678','South West'],
+    ['S004','Ngono Parfait','18','Form 5C','655456789','Centre'],
+    ['S005','Ayuk Emmanuel','16','Form 5B','689567890','South West'],
+  ];
+  
+  const colW2 = Math.min(140, tw / Math.max(rows[0].length, 1));
+  const rowH2 = 22;
+  const tableY = ribbonEnd + 24;
+  
+  // Record selector column
+  rows.forEach((row, ri) => {
+    const isHeader = ri === 0;
+    ctx.fillStyle = isHeader ? '#f0ebe0' : (ri % 2 === 0 ? '#fff' : '#f9f6f0');
+    ctx.fillRect(tx, tableY + ri * rowH2, 18, rowH2);
+    if (!isHeader) {
+      ctx.fillStyle = ri === 2 ? '#0078d7' : '#888'; // active record selector
+      ctx.fillText(ri === 2 ? '▶' : '', tx + 5, tableY + ri * rowH2 + 14);
+    }
+    ctx.strokeStyle = '#d0d0d0';
+    ctx.lineWidth = 0.5;
+    ctx.strokeRect(tx, tableY + ri * rowH2, 18, rowH2);
+    
+    row.forEach((cell, ci) => {
+      drawCell(ctx, tx + 18 + ci * colW2, tableY + ri * rowH2, colW2, rowH2, cell, {
+        bg: isHeader ? '#f0ebe0' : (ri % 2 === 0 ? '#fff' : '#f9f6f0'),
+        fg: isHeader ? '#333' : '#000',
+        bold: isHeader,
+        fontSize: 10
+      });
+    });
+  });
+  
+  // Record navigation bar at bottom
+  const navBarY = H - 40;
+  ctx.fillStyle = '#f0ebe0';
+  ctx.fillRect(tx, navBarY, tw, 20);
+  ctx.strokeStyle = '#ccc';
+  ctx.lineWidth = 0.5;
+  ctx.strokeRect(tx, navBarY, tw, 20);
+  ctx.fillStyle = '#333';
+  ctx.font = '10px "Segoe UI",Arial';
+  ctx.textAlign = 'left';
+  ctx.fillText(`Record: |◀  ◀  3  ▶  ▶|  of ${rows.length - 1}  |  🔍 Search`, tx + 6, navBarY + 13);
+  
+  drawStatusBar(ctx, `Datasheet View  |  ${rows.length - 1} records`, H - 20);
+}
+
+// ── NETWORK DIAGRAM ──
+function renderNetwork(ctx, data) {
+  // Title bar (simple tool)
+  ctx.fillStyle = '#1e1e1e';
+  ctx.fillRect(0, 0, W, 30);
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 12px "Segoe UI",Arial';
+  ctx.textAlign = 'left';
+  ctx.fillText('🌐 Network Diagram — ' + (data.topic || data.title || 'LAN Setup'), 10, 19);
+  
+  ctx.fillStyle = '#fafafa';
+  ctx.fillRect(0, 30, W, H - 50);
+  
+  // Legend
+  ctx.fillStyle = '#333';
+  ctx.font = 'bold 11px Arial';
+  ctx.textAlign = 'left';
+  ctx.fillText('Network Topology: Star  |  Type: LAN  |  Architecture: Client-Server', 10, 50);
+  
+  // Draw star topology
+  const cx = W / 2, cy = H / 2 - 10;
+  const radius = 170;
+  
+  // Switch/Hub at center
+  const switchColor = '#0078d7';
+  ctx.fillStyle = switchColor;
+  ctx.beginPath();
+  ctx.roundRect(cx - 40, cy - 22, 80, 44, 6);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 10px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('24-Port', cx, cy - 5);
+  ctx.fillText('SWITCH', cx, cy + 10);
+  // LED lights
+  for (let i = 0; i < 8; i++) {
+    ctx.fillStyle = i < 5 ? '#00ff00' : '#333';
+    ctx.fillRect(cx - 36 + i * 9, cy + 16, 7, 4);
+  }
+  
+  // Connected devices
+  const devices = [
+    { label: 'PC-01\nClient', angle: -90, color: '#217346', icon: '🖥' },
+    { label: 'PC-02\nClient', angle: -30, color: '#217346', icon: '🖥' },
+    { label: 'PC-03\nClient', angle: 30, color: '#217346', icon: '🖥' },
+    { label: 'PRINTER\nShared', angle: 90, color: '#a4373a', icon: '🖨' },
+    { label: 'SERVER\nFile+DB', angle: 150, color: '#5c2d91', icon: '🗄' },
+    { label: 'ROUTER\nInternet', angle: 210, color: '#d83b01', icon: '📡' },
+  ];
+  
+  devices.forEach(dev => {
+    const angle = (dev.angle * Math.PI) / 180;
+    const dx = cx + Math.cos(angle) * radius;
+    const dy = cy + Math.sin(angle) * radius;
+    
+    // Cable
+    ctx.strokeStyle = '#888';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(dx, dy);
+    ctx.stroke();
+    
+    // Cable label
+    ctx.fillStyle = '#888';
+    ctx.font = '8px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('Cat5e UTP', cx + (dx - cx) * 0.5, cy + (dy - cy) * 0.5 - 5);
+    
+    // Device box
+    ctx.fillStyle = dev.color;
+    ctx.beginPath();
+    ctx.roundRect(dx - 32, dy - 22, 64, 44, 5);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = '9px Arial';
+    ctx.textAlign = 'center';
+    const [l1, l2] = dev.label.split('\n');
+    ctx.fillText(l1, dx, dy - 5);
+    ctx.fillStyle = 'rgba(255,255,255,.7)';
+    ctx.font = '8px Arial';
+    ctx.fillText(l2, dx, dy + 8);
+    
+    // IP address
+    ctx.fillStyle = '#333';
+    ctx.font = '8px "Courier New",monospace';
+    ctx.fillText('192.168.1.' + (Math.floor(devices.indexOf(dev)) + 2), dx, dy + 28);
+  });
+  
+  // IP config table
+  const tX = 10, tY = H - 90;
+  ctx.fillStyle = '#1e1e1e';
+  ctx.fillRect(tX, tY, 260, 14);
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 9px Arial';
+  ctx.textAlign = 'left';
+  ctx.fillText('Device         IP Address        Subnet Mask', tX + 4, tY + 10);
+  const ips = [['Switch','192.168.1.1','255.255.255.0'],['Server','192.168.1.2','255.255.255.0'],['PC-01','192.168.1.10','255.255.255.0']];
+  ips.forEach(([dev, ip, sub], i) => {
+    ctx.fillStyle = i % 2 === 0 ? '#f5f5f5' : '#fff';
+    ctx.fillRect(tX, tY + 14 + i * 14, 260, 14);
+    ctx.fillStyle = '#333';
+    ctx.font = '9px "Courier New",monospace';
+    ctx.fillText(`${dev.padEnd(12)}   ${ip.padEnd(18)}${sub}`, tX + 4, tY + 24 + i * 14);
+  });
+  
+  drawStatusBar(ctx, 'Network Diagram  |  Star Topology  |  6 devices connected', H - 20);
+}
+
+// ── PUBLISHER ──
+function renderPublisher(ctx, data) {
+  drawWindowFrame(ctx, data.filename || 'Publication1.pub', 'Microsoft Publisher', '#077568');
+  const ribbonEnd = drawRibbon(ctx, ['File','Home','Insert','Page Design','Mailings','Review','View'], 2, 32);
+  
+  // Pages panel
+  ctx.fillStyle = '#e8e8e8';
+  ctx.fillRect(0, ribbonEnd, 90, H - ribbonEnd - 20);
+  ctx.fillStyle = '#444';
+  ctx.font = 'bold 10px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('PAGES', 45, ribbonEnd + 16);
+  // Thumbnail
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(8, ribbonEnd + 22, 74, 100);
+  ctx.strokeStyle = '#0078d7';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(8, ribbonEnd + 22, 74, 100);
+  ctx.fillStyle = '#c9a84c';
+  ctx.fillRect(14, ribbonEnd + 30, 62, 8);
+  ctx.fillStyle = '#333';
+  for (let l = 0; l < 5; l++) {
+    ctx.fillRect(14, ribbonEnd + 45 + l * 10, 62, 3);
+  }
+  ctx.fillStyle = '#555';
+  ctx.font = '8px Arial';
+  ctx.fillText('Page 1', 45, ribbonEnd + 130);
+  
+  // Canvas area
+  const canX = 92;
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(canX, ribbonEnd, W - canX, H - ribbonEnd - 20);
+  
+  // Page (A4)
+  const pageW = 440, pageH = H - ribbonEnd - 60;
+  const pageX = canX + (W - canX - pageW) / 2;
+  const pageY = ribbonEnd + 15;
+  
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(pageX, pageY, pageW, pageH);
+  
+  // Page shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.fillRect(pageX + 4, pageY + 4, pageW, pageH);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(pageX, pageY, pageW, pageH);
+  
+  // Decorative border
+  ctx.strokeStyle = '#c9a84c';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(pageX + 8, pageY + 8, pageW - 16, pageH - 16);
+  ctx.strokeStyle = '#1a472a';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(pageX + 12, pageY + 12, pageW - 24, pageH - 24);
+  
+  // Content
+  ctx.fillStyle = '#1a472a';
+  ctx.font = 'bold 15px "Times New Roman",serif';
+  ctx.textAlign = 'center';
+  ctx.fillText((data.topic || data.title || 'School Publication').slice(0, 36), pageX + pageW/2, pageY + 45);
+  ctx.fillStyle = '#c9a84c';
+  ctx.fillRect(pageX + 30, pageY + 52, pageW - 60, 2);
+  
+  // Gold header box
+  ctx.fillStyle = '#c9a84c';
+  ctx.fillRect(pageX + 20, pageY + 20, pageW - 40, 28);
+  ctx.fillStyle = '#1a472a';
+  ctx.font = 'bold 11px Arial';
+  ctx.fillText('GOVERNMENT BILINGUAL HIGH SCHOOL BAMENDA', pageX + pageW/2, pageY + 38);
+  
+  // Body text
+  ctx.fillStyle = '#333';
+  ctx.font = '10px "Times New Roman",serif';
+  const bodyText = [
+    'This document was produced using Microsoft',
+    'Publisher 2016 for the GCE SBA project.',
+    '',
+    'Key features used:',
+    '• Text boxes and picture frames',
+    '• Page Design tab → colour schemes',
+    '• Insert → Pictures → Clip Art',
+    '• Decorative borders and shapes',
+  ];
+  bodyText.forEach((line, i) => {
+    ctx.textAlign = 'left';
+    ctx.fillText(line, pageX + 20, pageY + 80 + i * 16);
+  });
+  
+  // Image placeholder
+  ctx.fillStyle = '#f0ebe0';
+  ctx.fillRect(pageX + 20, pageY + 220, pageW - 40, 80);
+  ctx.strokeStyle = '#ccc';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(pageX + 20, pageY + 220, pageW - 40, 80);
+  ctx.fillStyle = '#aaa';
+  ctx.font = 'bold 24px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('🏫', pageX + pageW/2, pageY + 270);
+  ctx.font = '9px Arial';
+  ctx.fillStyle = '#aaa';
+  ctx.fillText('[ School Image ]', pageX + pageW/2, pageY + 290);
+  
+  drawStatusBar(ctx, 'Publisher  |  Page 1 of 1  |  Zoom: 100%', H - 20);
+}
+
+// ── WINDOWS SETTINGS / MAINTENANCE ──
+function renderWindows(ctx, data) {
+  // Windows 10 desktop background
+  ctx.fillStyle = '#0078d7';
+  // Gradient bg
+  const grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, '#003d6b');
+  grad.addColorStop(1, '#006cbd');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+  
+  // Taskbar
+  ctx.fillStyle = 'rgba(0,0,0,0.85)';
+  ctx.fillRect(0, H - 40, W, 40);
+  // Start button
+  ctx.fillStyle = 'transparent';
+  ctx.font = '22px Arial';
+  ctx.textAlign = 'center';
+  ctx.fillText('⊞', 24, H - 12);
+  ctx.fillStyle = '#fff';
+  ctx.font = '22px Arial';
+  ctx.fillText('⊞', 24, H - 12);
+  // Clock
+  const now = new Date();
+  ctx.fillStyle = '#fff';
+  ctx.font = '10px Arial';
+  ctx.textAlign = 'right';
+  ctx.fillText(`${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`, W - 10, H - 22);
+  ctx.fillText(now.toLocaleDateString(), W - 10, H - 10);
+  
+  // Settings window
+  const sw = 620, sh = H - 80;
+  const sx = (W - sw) / 2, sy = 20;
+  
+  // Window shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.4)';
+  ctx.fillRect(sx + 6, sy + 6, sw, sh);
+  
+  // Window
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(sx, sy, sw, sh);
+  
+  // Title bar
+  ctx.fillStyle = '#f3f3f3';
+  ctx.fillRect(sx, sy, sw, 32);
+  ctx.fillStyle = '#333';
+  ctx.font = '12px "Segoe UI",Arial';
+  ctx.textAlign = 'left';
+  ctx.fillText('⚙  Settings', sx + 12, sy + 20);
+  // Win controls
+  ctx.fillStyle = '#555';
+  ctx.font = '11px Arial';
+  ['─','□','✕'].forEach((b, i) => { ctx.textAlign = 'center'; ctx.fillText(b, sx + sw - 68 + i * 24, sy + 20); });
+  
+  // Sidebar
+  ctx.fillStyle = '#f3f3f3';
+  ctx.fillRect(sx, sy + 32, 160, sh - 32);
+  const navs = ['🏠 Home','🔧 System','📱 Devices','🔒 Security','⚡ Update','🛡 Defender'];
+  navs.forEach((n, i) => {
+    ctx.fillStyle = i === 4 ? '#e8f0fe' : 'transparent';
+    if (i === 4) ctx.fillRect(sx, sy + 50 + i * 36, 160, 36);
+    ctx.fillStyle = i === 4 ? '#0078d7' : '#444';
+    ctx.font = i === 4 ? 'bold 11px "Segoe UI",Arial' : '11px "Segoe UI",Arial';
+    ctx.textAlign = 'left';
+    ctx.fillText(n, sx + 14, sy + 73 + i * 36);
+  });
+  
+  // Main content area
+  const mx = sx + 165, mw = sw - 170;
+  ctx.fillStyle = '#1a1a1a';
+  ctx.font = 'bold 18px "Segoe UI",Arial';
+  ctx.fillText(data.topic || 'Windows Update', mx, sy + 70);
+  ctx.fillStyle = '#888';
+  ctx.font = '11px "Segoe UI",Arial';
+  ctx.fillText('Last checked: Today at 08:30 AM', mx, sy + 92);
+  
+  // Status banner
+  ctx.fillStyle = '#dff6dd';
+  ctx.fillRect(mx, sy + 105, mw - 10, 50);
+  ctx.strokeStyle = '#107c10';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(mx, sy + 105, mw - 10, 50);
+  ctx.fillStyle = '#107c10';
+  ctx.font = 'bold 13px "Segoe UI",Arial';
+  ctx.fillText('✓  Task completed successfully', mx + 14, sy + 130);
+  ctx.fillStyle = '#555';
+  ctx.font = '10px "Segoe UI",Arial';
+  ctx.fillText(data.statusText || 'No issues detected. Your computer is up to date.', mx + 14, sy + 146);
+  
+  // Items list
+  const items = [
+    { icon: '✓', label: 'Antivirus definitions updated', status: 'Current', color: '#107c10' },
+    { icon: '✓', label: 'Disk cleanup completed — 2.4 GB freed', status: 'Done', color: '#107c10' },
+    { icon: '✓', label: 'Driver installation successful', status: 'Installed', color: '#107c10' },
+    { icon: '⚠', label: 'Restart required to complete update', status: 'Pending', color: '#d83b01' },
+  ];
+  items.forEach((item, i) => {
+    const iy = sy + 170 + i * 46;
+    ctx.fillStyle = i % 2 === 0 ? '#fafafa' : '#f3f3f3';
+    ctx.fillRect(mx, iy, mw - 10, 40);
+    ctx.strokeStyle = '#e0e0e0';
+    ctx.lineWidth = 0.5;
+    ctx.strokeRect(mx, iy, mw - 10, 40);
+    ctx.fillStyle = item.color;
+    ctx.font = 'bold 14px Arial';
+    ctx.textAlign = 'left';
+    ctx.fillText(item.icon, mx + 10, iy + 24);
+    ctx.fillStyle = '#222';
+    ctx.font = '11px "Segoe UI",Arial';
+    ctx.fillText(item.label, mx + 28, iy + 18);
+    ctx.fillStyle = item.color;
+    ctx.font = '9px "Segoe UI",Arial';
+    ctx.fillText(item.status, mx + 28, iy + 32);
+    ctx.fillStyle = '#aaa';
+    ctx.textAlign = 'right';
+    ctx.font = '9px Arial';
+    ctx.fillText('Today', mx + mw - 20, iy + 24);
+  });
+}
+
+// ── DATA COLLECTION ──
+function renderDataCollect(ctx, data) {
+  drawWindowFrame(ctx, data.filename || 'DataCollection.xlsx', 'Microsoft Excel — Data Analysis', '#217346');
+  const ribbonEnd = drawRibbon(ctx, ['File','Home','Insert','Page Layout','Data','Review'], 3, 32);
+  
+  // Split view: Form on left, data on right
+  const splitX = 330;
+  
+  // Left: Google Form style
+  ctx.fillStyle = '#f0ebe0';
+  ctx.fillRect(0, ribbonEnd, splitX, H - ribbonEnd - 20);
+  ctx.fillStyle = '#673ab7';
+  ctx.fillRect(0, ribbonEnd, splitX, 44);
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 12px "Segoe UI",Arial';
+  ctx.textAlign = 'left';
+  ctx.fillText('📋 Data Collection Form', 10, ribbonEnd + 27);
+  
+  const formY = ribbonEnd + 55;
+  const questions = [
+    { q: '1. Full Name *', type: 'text', val: 'Mbah John Nfor' },
+    { q: '2. Age *', type: 'num', val: '17' },
+    { q: '3. Gender *', type: 'radio', val: 'Male ◉  Female ○' },
+    { q: '4. Class *', type: 'text', val: 'Form 5A' },
+    { q: (data.rows?.[0]?.[3] || '5. Data Item') + ' *', type: 'text', val: (data.rows?.[1]?.[3] || 'Yes') },
+  ];
+  questions.forEach((q, i) => {
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(8, formY + i * 70, splitX - 16, 60);
+    ctx.strokeStyle = '#e0e0e0';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(8, formY + i * 70, splitX - 16, 60);
+    ctx.fillStyle = '#333';
+    ctx.font = 'bold 10px "Segoe UI",Arial';
+    ctx.textAlign = 'left';
+    ctx.fillText(q.q, 15, formY + i * 70 + 16);
+    // Input field
+    ctx.fillStyle = '#f9f9f9';
+    ctx.fillRect(15, formY + i * 70 + 24, splitX - 30, 22);
+    ctx.strokeStyle = '#673ab7';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(15, formY + i * 70 + 24, splitX - 30, 22);
+    ctx.fillStyle = '#555';
+    ctx.font = '10px "Segoe UI",Arial';
+    ctx.fillText(q.val, 20, formY + i * 70 + 38);
+    if (i >= 4) return; // limit
+  });
+  
+  // Divider
+  ctx.fillStyle = '#ccc';
+  ctx.fillRect(splitX, ribbonEnd, 2, H - ribbonEnd - 20);
+  
+  // Right: data table
+  const rows = data.rows || [
+    ['SN','Name','Age','Gender','Response'],
+    ['1','Mbah John','17','Male','Yes'],
+    ['2','Fotso Céleste','16','Female','No'],
+    ['3','Tabi Grace','17','Female','Yes'],
+    ['4','Ngono Parfait','18','Male','Yes'],
+    ['5','Ayuk Emmanuel','16','Male','No'],
+  ];
+  
+  const tableX = splitX + 4;
+  const colW3 = (W - tableX - 4) / Math.max(rows[0].length, 1);
+  const rowH3 = 22;
+  const tableY3 = ribbonEnd + 24;
+  
+  rows.forEach((row, ri) => {
+    row.forEach((cell, ci) => {
+      drawCell(ctx, tableX + ci * colW3, tableY3 + ri * rowH3, colW3, rowH3, cell, {
+        bg: ri === 0 ? '#217346' : (ri % 2 === 0 ? '#fff' : '#f0fff4'),
+        fg: ri === 0 ? '#fff' : '#000',
+        bold: ri === 0,
+        fontSize: 10
+      });
+    });
+  });
+  
+  // Chart below
+  const chartY = tableY3 + rows.length * rowH3 + 10;
+  if (chartY < H - 80) {
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(tableX, chartY, W - tableX - 4, H - chartY - 40);
+    ctx.strokeStyle = '#ccc';
+    ctx.strokeRect(tableX, chartY, W - tableX - 4, H - chartY - 40);
+    ctx.fillStyle = '#333';
+    ctx.font = 'bold 10px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText('Response Distribution — Bar Chart', tableX + (W - tableX)/2, chartY + 15);
+    // Simple bar chart
+    const barColors = ['#217346','#c9a84c','#a4373a','#0078d7'];
+    const barData = [3, 2]; const barLabels = ['Yes','No'];
+    const maxVal = 5;
+    barData.forEach((v, i) => {
+      const bx = tableX + 40 + i * 80;
+      const bh = (v / maxVal) * (H - chartY - 70);
+      const by = H - 65 - bh;
+      ctx.fillStyle = barColors[i];
+      ctx.fillRect(bx, by, 55, bh);
+      ctx.fillStyle = '#333';
+      ctx.font = '10px Arial';
+      ctx.fillText(barLabels[i], bx + 27, H - 52);
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 11px Arial';
+      ctx.fillText(v, bx + 27, by + 16);
+    });
+  }
+  
+  drawStatusBar(ctx, `Data collected from ${(rows.length-1)} respondents  |  Tool: Questionnaire`, H - 20);
+}
+
+// ── PAINT ──
+function renderPaint(ctx, data) {
+  // Paint title bar
+  ctx.fillStyle = '#f0f0f0';
+  ctx.fillRect(0, 0, W, H);
+  
+  drawWindowFrame(ctx, data.filename || 'MyDrawing.png', 'Microsoft Paint', '#1a1a2e');
+  
+  // Ribbon
+  const ribbonEnd2 = drawRibbon(ctx, ['File','Home','View'], 1, 32);
+  
+  // Tools panel (left)
+  const toolW = 52;
+  ctx.fillStyle = '#e8e8e8';
+  ctx.fillRect(0, ribbonEnd2, toolW, H - ribbonEnd2 - 20);
+  ctx.strokeStyle = '#ccc';
+  ctx.strokeRect(0, ribbonEnd2, toolW, H - ribbonEnd2 - 20);
+  
+  const tools = ['✏️','🧹','🔷','⭕','📐','Aa','💧','🔍'];
+  tools.forEach((t, i) => {
+    const row = Math.floor(i / 2), col = i % 2;
+    const tx2 = col * 26, ty = ribbonEnd2 + 4 + row * 26;
+    ctx.fillStyle = i === 0 ? '#d0e4ff' : 'transparent';
+    if (i === 0) ctx.fillRect(tx2, ty, 24, 24);
+    ctx.font = '14px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText(t, tx2 + 12, ty + 17);
+  });
+  
+  // Colour palette (bottom-left)
+  const palY = H - 60;
+  const colours = ['#000000','#ffffff','#ff0000','#00aa00','#0000ff','#ffff00','#ff8800','#aa00aa','#00aaaa','#888888','#c9a84c','#1a472a','#ffcccc','#ccffcc','#ccccff','#ffeecc'];
+  ctx.fillStyle = '#e0e0e0';
+  ctx.fillRect(0, palY, toolW + 20, 38);
+  colours.forEach((c, i) => {
+    const col = i % 8, row = Math.floor(i / 8);
+    ctx.fillStyle = c;
+    ctx.fillRect(4 + col * 8, palY + 4 + row * 14, 10, 10);
+    ctx.strokeStyle = '#aaa';
+    ctx.lineWidth = 0.5;
+    ctx.strokeRect(4 + col * 8, palY + 4 + row * 14, 10, 10);
+  });
+  
+  // Canvas area
+  const canvasX = toolW + 2, canvasY = ribbonEnd2 + 2;
+  const canvasW = W - canvasX - 2, canvasH = H - canvasY - 60;
+  
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(canvasX - 2, canvasY - 2, canvasW + 4, canvasH + 4);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(canvasX, canvasY, canvasW, canvasH);
+  
+  // Draw something relevant to the topic
+  const topic2 = (data.topic || data.title || '').toLowerCase();
+  
+  // School compound / map style drawing
+  if (topic2.includes('map') || topic2.includes('floor') || topic2.includes('plan')) {
+    // Draw a simple floor plan
+    ctx.strokeStyle = '#1a472a';
+    ctx.lineWidth = 2;
+    // Outer boundary
+    ctx.strokeRect(canvasX + 20, canvasY + 20, canvasW - 40, canvasH - 40);
+    // Rooms
+    const rooms = [
+      { x: 20, y: 20, w: 120, h: 80, label: 'Admin\nBlock', color: '#e8f5ec' },
+      { x: 20, y: 110, w: 120, h: 80, label: 'Lab\nBlock', color: '#e8f0fe' },
+      { x: 150, y: 20, w: 140, h: 170, label: 'Main\nHall', color: '#fff8e6' },
+      { x: 300, y: 20, w: 120, h: 80, label: 'Library', color: '#fde8e8' },
+      { x: 300, y: 110, w: 120, h: 80, label: 'Canteen', color: '#fff0e0' },
+    ];
+    rooms.forEach(r => {
+      ctx.fillStyle = r.color;
+      ctx.fillRect(canvasX + r.x, canvasY + r.y, r.w, r.h);
+      ctx.strokeStyle = '#1a472a';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(canvasX + r.x, canvasY + r.y, r.w, r.h);
+      ctx.fillStyle = '#1a472a';
+      ctx.font = 'bold 9px Arial';
+      ctx.textAlign = 'center';
+      r.label.split('\n').forEach((l, i) => ctx.fillText(l, canvasX + r.x + r.w/2, canvasY + r.y + r.h/2 - 5 + i * 12));
+    });
+    // Road
+    ctx.fillStyle = '#d4c49a';
+    ctx.fillRect(canvasX + 20, canvasH + canvasY - 60, canvasW - 40, 40);
+    ctx.fillStyle = '#888';
+    ctx.font = '9px Arial';
+    ctx.fillText('MAIN ROAD', canvasX + canvasW/2, canvasH + canvasY - 35);
+  } else {
+    // Generic drawing based on topic
+    // Draw computer system diagram
+    ctx.fillStyle = '#e8e8e8';
+    ctx.fillRect(canvasX + 30, canvasY + 30, 180, 120); // Monitor
+    ctx.fillStyle = '#1a1a1a';
+    ctx.fillRect(canvasX + 35, canvasY + 35, 170, 108);
+    ctx.fillStyle = '#0078d7';
+    ctx.fillRect(canvasX + 40, canvasY + 38, 160, 100); // Screen
+    ctx.fillStyle = '#fff';
+    ctx.font = '11px "Segoe UI",Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText(data.topic?.slice(0, 20) || 'Computer System', canvasX + 120, canvasY + 90);
+    // Stand
+    ctx.fillStyle = '#888';
+    ctx.fillRect(canvasX + 105, canvasY + 152, 30, 20);
+    ctx.fillRect(canvasX + 90, canvasY + 172, 60, 8);
+    // Keyboard
+    ctx.fillStyle = '#e0e0e0';
+    ctx.fillRect(canvasX + 50, canvasY + 190, 160, 40);
+    ctx.fillStyle = '#888';
+    ctx.font = '9px Arial';
+    ctx.fillText('KEYBOARD', canvasX + 130, canvasY + 214);
+    // Labels
+    ctx.fillStyle = '#1a472a';
+    ctx.font = 'bold 10px Arial';
+    ctx.fillText('Monitor', canvasX + 120, canvasY + 20);
+    ctx.fillText('System Unit', canvasX + 280, canvasY + 100);
+    // CPU box
+    ctx.fillStyle = '#ccc';
+    ctx.fillRect(canvasX + 240, canvasY + 30, 80, 160);
+    ctx.fillStyle = '#888';
+    for (let s = 0; s < 6; s++) ctx.fillRect(canvasX + 248, canvasY + 50 + s * 22, 64, 12);
+    ctx.fillStyle = '#107c10';
+    ctx.fillRect(canvasX + 248, canvasY + 50, 64, 12); // power LED
+    // Arrows with labels
+    ctx.strokeStyle = '#c9a84c';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(canvasX + 220, canvasY + 90); ctx.lineTo(canvasX + 240, canvasY + 90); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(canvasX + 130, canvasY + 152); ctx.lineTo(canvasX + 260, canvasY + 180); ctx.stroke();
+  }
+  
+  // Pixel/cursor indicator
+  ctx.fillStyle = '#e0e0e0';
+  ctx.fillRect(canvasX, H - 58, canvasW, 18);
+  ctx.fillStyle = '#555';
+  ctx.font = '9px Arial';
+  ctx.textAlign = 'left';
+  ctx.fillText(`Size: ${canvasW}×${canvasH}px  |  Position: 213, 98  |  Tool: Pencil  |  Color1: #1a472a`, canvasX + 4, H - 47);
+}
+
+// ── DEV C++ PROGRAMMING ──
+function renderDevCpp(ctx, data) {
+  // Dark IDE theme
+  ctx.fillStyle = '#1e1e1e';
+  ctx.fillRect(0, 0, W, H);
+  
+  // Title bar
+  ctx.fillStyle = '#252526';
+  ctx.fillRect(0, 0, W, 30);
+  ctx.fillStyle = '#ccc';
+  ctx.font = '12px "Segoe UI",Arial';
+  ctx.textAlign = 'left';
+  ctx.fillText(`Dev-C++ 5.11 — [${data.filename || 'main.c'}]`, 10, 19);
+  ['─','□','✕'].forEach((b, i) => {
+    ctx.fillStyle = i === 2 ? '#e81123' : 'transparent';
+    if (i === 2) ctx.fillRect(W - 47, 0, 47, 30);
+    ctx.fillStyle = '#ccc';
+    ctx.font = '12px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText(b, W - 68 + i * 24, 19);
+  });
+  
+  // Menu bar
+  ctx.fillStyle = '#2d2d2d';
+  ctx.fillRect(0, 30, W, 22);
+  ['File','Edit','Search','View','Project','Execute','Debug','Tools','Help'].forEach((m, i) => {
+    ctx.fillStyle = '#ccc';
+    ctx.font = '11px "Segoe UI",Arial';
+    ctx.textAlign = 'left';
+    ctx.fillText(m, 8 + i * 62, 44);
+  });
+  
+  // Toolbar
+  ctx.fillStyle = '#3c3c3c';
+  ctx.fillRect(0, 52, W, 28);
+  const toolIcons = ['📄','💾','✂️','📋','↩','↪','▶','🐛','■'];
+  toolIcons.forEach((ic, i) => {
+    ctx.fillStyle = '#555';
+    ctx.fillRect(4 + i * 30, 54, 26, 24);
+    ctx.font = '13px Arial';
+    ctx.textAlign = 'center';
+    ctx.fillText(ic, 4 + i * 30 + 13, 70);
+  });
+  
+  // Project panel
+  const projW = 180;
+  ctx.fillStyle = '#252526';
+  ctx.fillRect(0, 80, projW, H - 100);
+  ctx.fillStyle = '#ccc';
+  ctx.font = 'bold 10px "Segoe UI",Arial';
+  ctx.textAlign = 'left';
+  ctx.fillText('Project Files', 8, 96);
+  ctx.fillStyle = '#6a9955';
+  ctx.font = '10px "Segoe UI",Arial';
+  ['📁 Project1','  📄 main.c','  📄 functions.c'].forEach((f, i) => {
+    ctx.fillStyle = i === 1 ? '#2a2d2e' : 'transparent';
+    if (i === 1) ctx.fillRect(0, 102 + i * 18, projW, 18);
+    ctx.fillStyle = i === 1 ? '#4fc3f7' : '#ccc';
+    ctx.fillText(f, 8, 115 + i * 18);
+  });
+  
+  // Code editor
+  const edX = projW + 2, edW = W - projW - 2;
+  ctx.fillStyle = '#1e1e1e';
+  ctx.fillRect(edX, 80, edW, H - 140);
+  
+  // Line numbers
+  const lineNumW = 40;
+  ctx.fillStyle = '#252526';
+  ctx.fillRect(edX, 80, lineNumW, H - 140);
+  
+  const code = data.codeSnippet || 
+`#include <stdio.h>
+
+int main() {
+    float mark, average;
+    char name[50];
+    
+    printf("Enter student name: ");
+    scanf("%s", name);
+    printf("Enter mark (0-20): ");
+    scanf("%f", &mark);
+    
+    if(mark >= 10) {
+        printf("%s: PASS\\n", name);
+    } else {
+        printf("%s: FAIL\\n", name);
+    }
+    
+    return 0;
+}`;
+  
+  const lines = code.split('\n');
+  const tokenColors = {
+    keywords: ['#569cd6', /\b(int|float|char|void|if|else|while|for|return|include|printf|scanf)\b/g],
+    strings:  ['#ce9178', /"[^"]*"/g],
+    comments: ['#6a9955', /\/\/.*/g],
+    numbers:  ['#b5cea8', /\b\d+(\.\d+)?\b/g],
+    preprocessor: ['#c586c0', /#\w+/g],
+  };
+  
+  lines.forEach((line, li) => {
+    const y = 80 + (li + 1) * 16 + 4;
+    if (y > H - 60) return;
+    
+    // Line number
+    ctx.fillStyle = '#858585';
+    ctx.font = '11px "Courier New",monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(String(li + 1), edX + lineNumW - 4, y);
+    
+    // Line highlight
+    if (li === 3) {
+      ctx.fillStyle = 'rgba(255,255,255,0.04)';
+      ctx.fillRect(edX + lineNumW, 80 + li * 16 + 8, edW - lineNumW, 16);
+    }
+    
+    // Simple syntax coloring
+    ctx.textAlign = 'left';
+    let colored = line;
+    ctx.fillStyle = '#d4d4d4';
+    ctx.font = '11px "Courier New",monospace';
+    
+    // Draw with basic colorization
+    let xOff = edX + lineNumW + 6;
+    const parts = tokenize(line);
+    parts.forEach(p => {
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.text, xOff, y);
+      xOff += ctx.measureText(p.text).width;
+    });
+  });
+  
+  // Output panel
+  ctx.fillStyle = '#1a1a1a';
+  ctx.fillRect(edX, H - 58, edW, 38);
+  ctx.fillStyle = '#333';
+  ctx.fillRect(edX, H - 60, edW, 20);
+  ctx.fillStyle = '#ccc';
+  ctx.font = 'bold 10px "Segoe UI",Arial';
+  ctx.textAlign = 'left';
+  ctx.fillText('Compiler  |  Debugger  |  Output  ←', edX + 6, H - 47);
+  ctx.fillStyle = '#4fc3f7';
+  ctx.font = '10px "Courier New",monospace';
+  ctx.fillText('Compilation successful!  |  Enter student name: Mbah John  Enter mark: 15.5  Mbah John: PASS', edX + 6, H - 30);
+  
+  // Status bar
+  ctx.fillStyle = '#007acc';
+  ctx.fillRect(0, H - 20, W, 20);
+  ctx.fillStyle = '#fff';
+  ctx.font = '10px "Segoe UI",Arial';
+  ctx.fillText(`  C  |  Line 5  Col 12  |  ${data.filename || 'main.c'}  |  Dev-C++ 5.11`, 6, H - 7);
+}
+
+function tokenize(line) {
+  const keywords = ['int','float','char','void','if','else','while','for','return','printf','scanf','include','main','double','long','struct'];
+  const parts = [];
+  let remaining = line;
+  let result = [];
+  
+  // Very simple tokenizer
+  if (remaining.trim().startsWith('#')) {
+    return [{ text: remaining, color: '#c586c0' }];
+  }
+  if (remaining.trim().startsWith('//')) {
+    return [{ text: remaining, color: '#6a9955' }];
+  }
+  
+  // Split by word boundaries
+  const tokens = remaining.split(/(\s+|[{}();,<>]|"[^"]*")/);
+  tokens.forEach(t => {
+    if (!t) return;
+    if (t.startsWith('"')) { result.push({ text: t, color: '#ce9178' }); }
+    else if (keywords.includes(t.trim())) { result.push({ text: t, color: '#569cd6' }); }
+    else if (/^\d+(\.\d+)?$/.test(t.trim())) { result.push({ text: t, color: '#b5cea8' }); }
+    else { result.push({ text: t, color: '#d4d4d4' }); }
+  });
+  return result.length ? result : [{ text: remaining, color: '#d4d4d4' }];
+}
+
+// ── RENDERER DISPATCHER ──
+function renderScreenshot(canvas, swType, data) {
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, W, H);
+  
+  switch(swType) {
+    case 'word':       renderWord(ctx, data); break;
+    case 'excel':      renderExcel(ctx, data); break;
+    case 'browser':    renderBrowser(ctx, data); break;
+    case 'access':     renderAccess(ctx, data); break;
+    case 'network':    renderNetwork(ctx, data); break;
+    case 'publisher':  renderPublisher(ctx, data); break;
+    case 'windows':    renderWindows(ctx, data); break;
+    case 'datacollect':renderDataCollect(ctx, data); break;
+    case 'paint':      renderPaint(ctx, data); break;
+    case 'devcpp':     renderDevCpp(ctx, data); break;
+    default:           renderWindows(ctx, data);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// PROGRESS UI
+// ═══════════════════════════════════════════════════════════
+function setItem(id, cls, stat) {
+  const el = document.getElementById('pli_' + id);
+  if (!el) return;
+  el.className = 'pl-item ' + cls;
+  el.querySelector('.pl-stat').textContent = stat;
+}
+function updateProg(done, total) {
+  const pct = Math.round(done / total * 100);
+  document.getElementById('progFill').style.width = pct + '%';
+  document.getElementById('progPct').textContent = pct + '%';
+  document.getElementById('progLabel').textContent = `${done} / ${total}`;
+}
+function buildProgressList(items) {
+  const list = document.getElementById('plList');
+  list.innerHTML = '';
+  items.forEach((ph, i) => {
+    const d = document.createElement('div');
+    d.className = 'pl-item wait';
+    d.id = 'pli_' + i;
+    d.innerHTML = `<div class="pl-dot"></div><div class="pl-name">Screenshot ${i+1}: ${ph.label.slice(0, 50)}</div><div class="pl-stat">Waiting…</div>`;
+    list.appendChild(d);
+  });
+}
+function buildPreviewCard(ph, idx) {
+  const grid = document.getElementById('previewGrid');
+  const card = document.createElement('div');
+  card.className = 'preview-card';
+  card.id = 'pc_' + idx;
+  card.innerHTML = `
+    <div class="pc-header">
+      <div class="pc-num">${idx + 1}</div>
+      <div class="pc-title">${ph.labName}: ${ph.label.slice(0, 30)}</div>
+      <div class="pc-status">⏳</div>
+    </div>
+    <div class="pc-canvas" id="pccanvas_${idx}"><div class="pc-waiting">Generating…</div></div>
+    <div class="pc-footer">${ph.software}</div>`;
+  grid.appendChild(card);
+}
+function setPreviewCanvas(idx, canvas) {
+  const wrap = document.getElementById('pccanvas_' + idx);
+  wrap.innerHTML = '';
+  wrap.appendChild(canvas);
+  const statusEl = document.querySelector(`#pc_${idx} .pc-status`);
+  if (statusEl) statusEl.textContent = '✓';
+}
+
+// ═══════════════════════════════════════════════════════════
+// MAIN GENERATION FLOW
+// ═══════════════════════════════════════════════════════════
+async function startGeneration() {
+  const key = getKey();
+  if (!key) { document.getElementById('keyErr').classList.add('show'); return; }
+  if (!uploadedFile) return;
+  
+  document.getElementById('keyErr').classList.remove('show');
+  document.getElementById('genErr').classList.remove('show');
+  document.getElementById('genBtn').disabled = true;
+  
+  // Show progress
+  document.getElementById('progSection').classList.add('show');
+  document.getElementById('previewSection').style.display = 'block';
+  document.getElementById('previewGrid').innerHTML = '';
+  document.getElementById('plList').innerHTML = '';
+  generatedScreenshots = [];
+  
+  try {
+    // 1. Read docx
+    const { plainText } = await readDocxContent(uploadedFile);
+    
+    // 2. Extract placeholders
+    placeholders = extractPlaceholders(plainText);
+    
+    if (placeholders.length === 0) {
+      document.getElementById('genErr').textContent = 'No screenshot placeholders found in the document. Make sure you upload a file generated by the SBA Mini Project Generator.';
+      document.getElementById('genErr').classList.add('show');
+      document.getElementById('genBtn').disabled = false;
+      return;
+    }
+    
+    buildProgressList(placeholders);
+    placeholders.forEach((ph, i) => buildPreviewCard(ph, i));
+    updateProg(0, placeholders.length);
+    
+    // 3. Process each placeholder
+    for (let i = 0; i < placeholders.length; i++) {
+      const ph = placeholders[i];
+      setItem(i, 'act', 'Asking AI…');
+      
+      try {
+        // Get AI description of what to render
+        const screenshotData = await getScreenshotData(ph);
+        
+        setItem(i, 'act', 'Rendering UI…');
+        await new Promise(r => setTimeout(r, 50)); // allow repaint
+        
+        // Render canvas
+        const canvas = makeCanvas();
+        renderScreenshot(canvas, ph.swType || screenshotData.swType, { ...screenshotData, ...ph });
+        
+        // Convert to blob
+        const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+        
+        generatedScreenshots.push({ idx: i, ph, canvas, blob });
+        setPreviewCanvas(i, canvas);
+        setItem(i, 'done', '✓ Complete');
+      } catch(err) {
+        console.error('Screenshot error', i, err);
+        // Still render a fallback
+        const canvas = makeCanvas();
+        renderScreenshot(canvas, ph.swType, ph);
+        const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+        generatedScreenshots.push({ idx: i, ph, canvas, blob });
+        setPreviewCanvas(i, canvas);
+        setItem(i, 'done', '✓ (fallback render)');
+      }
+      
+      updateProg(i + 1, placeholders.length);
+      
+      // Rate limit pacing
+      if (i < placeholders.length - 1) await new Promise(r => setTimeout(r, 1200));
+    }
+    
+    // 4. Rebuild docx
+    document.getElementById('dlSub').textContent = `${generatedScreenshots.length} screenshots generated and embedded. Ready to download.`;
+    document.getElementById('dlSection').style.display = 'block';
+    
+  } catch(err) {
+    document.getElementById('genErr').textContent = '❌ Error: ' + err.message;
+    document.getElementById('genErr').classList.add('show');
+    document.getElementById('genBtn').disabled = false;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// DOCX REBUILDER — replace placeholders with real images
+// ═══════════════════════════════════════════════════════════
+async function downloadFinal() {
+  const btn = document.querySelector('#dlSection button');
+  btn.disabled = true;
+  btn.textContent = '⏳ Embedding screenshots…';
+  
+  try {
+    // Re-read the original file
+    const arrBuf = await uploadedFile.arrayBuffer();
+    const zip = await JSZip.loadAsync(arrBuf);
+    
+    let docXml = await zip.file('word/document.xml').async('string');
+    let relsXml = await zip.file('word/_rels/document.xml.rels').async('string');
+    let contentTypes = await zip.file('[Content_Types].xml').async('string');
+    
+    // Add PNG content type if missing
+    if (!contentTypes.includes('image/png')) {
+      contentTypes = contentTypes.replace('</Types>', '<Default Extension="png" ContentType="image/png"/></Types>');
+    }
+    
+    // Track which rId numbers are already used
+    const existingIds = [];
+    const rIdMatch = relsXml.match(/Id="rId(\d+)"/g) || [];
+    rIdMatch.forEach(m => { const n = parseInt(m.match(/\d+/)[0]); existingIds.push(n); });
+    let nextRId = Math.max(0, ...existingIds) + 1;
+    
+    for (const ss of generatedScreenshots) {
+      const { idx, ph, blob } = ss;
+      
+      // Convert blob to base64 / arraybuffer
+      const imgBuf = await blob.arrayBuffer();
+      
+      // Add image to zip
+      const imgName = `image_screenshot_${idx}.png`;
+      zip.file(`word/media/${imgName}`, imgBuf);
+      
+      // Add relationship
+      const rId = `rId${nextRId}`;
+      nextRId++;
+      relsXml = relsXml.replace('</Relationships>',
+        `<Relationship Id="${rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${imgName}"/></Relationships>`
+      );
+      
+      // Build image XML (inline drawing, ~6 inches wide = 6*914400 EMUs = 5486400, height proportional ~3.67 inches)
+      const imgWidth = 5486400;  // 6 inches in EMU
+      const imgHeight = 3657600; // ~4 inches in EMU
+      const imgXml = `<w:r><w:rPr/><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${imgWidth}" cy="${imgHeight}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="${idx + 1000}" name="Screenshot${idx}" descr="${ph.label}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${idx + 1000}" name="Screenshot${idx}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rId}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${imgWidth}" cy="${imgHeight}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+      
+      // Find and replace the placeholder paragraph in docXml
+      // The placeholder text looks like: [  SCREENSHOT: label  — paste your screenshot here  ]
+      const escapedLabel = ph.label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      
+      // Find the paragraph containing this placeholder
+      // The text may be split across runs in XML, so we look for the text content
+      const placeholderRegex = new RegExp(
+        `(<w:p[ >][^]*?SCREENSHOT[^]*?${escapedLabel.slice(0,20).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}[^]*?</w:p>)`,
+        's'
+      );
+      
+      const match = docXml.match(placeholderRegex);
+      if (match) {
+        // Replace the whole paragraph with image paragraph
+        const imgPara = `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="200" w:after="200"/></w:pPr>${imgXml}<w:r><w:br w:type="line"/></w:r></w:p>`;
+        docXml = docXml.replace(match[0], imgPara);
+      } else {
+        // Fallback: try simpler text search
+        const simpleSearch = `SCREENSHOT: ${ph.label.slice(0, 15)}`;
+        const paraRegex = new RegExp(`<w:p[^>]*>[^<]*(?:<[^/][^>]*>[^<]*)*${simpleSearch.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}[\\s\\S]*?</w:p>`, '');
+        const m2 = docXml.match(paraRegex);
+        if (m2) {
+          const imgPara = `<w:p><w:pPr><w:jc w:val="center"/></w:pPr>${imgXml}</w:p>`;
+          docXml = docXml.replace(m2[0], imgPara);
+        }
+      }
+    }
+    
+    // Update zip
+    zip.file('word/document.xml', docXml);
+    zip.file('word/_rels/document.xml.rels', relsXml);
+    zip.file('[Content_Types].xml', contentTypes);
+    
+    // Generate final blob
+    const finalBlob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+    
+    // Download
+    const url = URL.createObjectURL(finalBlob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'GCE_SBA_With_Screenshots.docx';
+    a.click();
+    URL.revokeObjectURL(url);
+    
+    btn.disabled = false;
+    btn.textContent = '⬇ Download Rebuilt .docx with Screenshots';
+    
+  } catch(err) {
+    console.error(err);
+    btn.textContent = '❌ Error — ' + err.message;
+    btn.disabled = false;
+  }
+}
+</script>
+</body>
+</html>
